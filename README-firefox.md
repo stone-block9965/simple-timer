@@ -1,3 +1,4 @@
+
 # Simple Timer — Firefox 版
 
 Liquid Glass デザインのシンプルなタイマー拡張機能（Chrome 版 v1.0.0 の Firefox 移植）です。
@@ -6,19 +7,23 @@ Chrome 版の UI・機能はそのままに、Firefox で動作させるため�
 ## 動作環境
 
 - Firefox 140 以上（デスクトップ版）
-  - `manifest.json` の `data_collection_permissions`（AMO への新規提出で必須の宣言）が Firefox 140 から対応のため、`strict_min_version` を `140.0` にしています。
+  - `manifest-firefox.json` の `data_collection_permissions`（AMO への新規提出で必須の宣言）が Firefox 140 から対応のため、`strict_min_version` を `140.0` にしています。
 - Firefox for Android は対象外です（未検証。UI がマウスホイール／矢印キー操作を前提としています）。
 
 ## ファイル構成
 
+リポジトリ直下では Chrome 版と Firefox 版が同居しています。Firefox 用ファイルは
+`*-firefox.*` という名前で置かれていて、ビルド時に正式名（`manifest.json` など）へ
+コピーされて XPI に入ります。
+
 ```
-manifest.json     Firefox 用マニフェスト（MV3 / background.scripts / gecko 設定）
-background.js     タイマー状態管理・終了検知（イベントページ）
-audio.js          終了音の生成・再生（Chrome 版 offscreen.js を流用）
-popup.html/.css/.js  ポップアップ UI（HTML・CSS は Chrome 版とバイト同一）
-icons/            アイコン（Chrome 版と同一）
-build.sh          XPI のビルドスクリプト
-tests/mock-test.js  任意: Firefox API をモックした動作テスト（実機テストではありません）
+manifest-firefox.json   Firefox 用マニフェスト（MV3 / background.scripts / gecko 設定）
+background-firefox.js   タイマー状態管理・終了検知（イベントページ）
+audio.js                終了音の生成・再生（Chrome 版 offscreen.js を流用）
+popup-firefox.html/.css/.js  ポップアップ UI
+icons/                  アイコン（Chrome 版と同一）
+build.sh                XPI のビルドスクリプト
+tests/mock-test.js      任意: Firefox API をモックした動作テスト（実機テストではありません）
 ```
 
 ## ビルド方法
@@ -29,20 +34,15 @@ tests/mock-test.js  任意: Firefox API をモックした動作テスト（実�
 ./build.sh            # dist/simple-timer-extension-1.0.0-firefox.xpi を生成
 ```
 
-手動で作る場合は、**`manifest.json` が ZIP のルートに来るように** ファイルを指定して圧縮します（フォルダごと圧縮しないでください）。
+手動で圧縮する場合は注意してください。リポジトリ直下の `manifest.json` /
+`background.js` / `popup.html` などは **Chrome 版** なので、そのまま圧縮すると
+Chrome 版が入った XPI になってしまいます。Firefox 用ファイルを正式名に
+リネームしてから、`manifest.json` が ZIP のルートに来るように圧縮してください
+（`./build.sh` がやっているのはこれです）。
 
-```bash
-zip -X -9 simple-timer-extension-1.0.0-firefox.xpi \
-  manifest.json background.js audio.js popup.html popup.css popup.js icons/*.png
-```
-
-`web-ext` を使う場合（任意）:
-
-```bash
-npm install -g web-ext
-web-ext lint            # マニフェスト等の検査
-web-ext build --overwrite-dest
-```
+`web-ext` を使う場合（任意）も、リポジトリ直下で実行すると Chrome 版の
+`manifest.json` を見てしまうので、Firefox 用ファイルを正式名でコピーした
+フォルダの中で実行してください。
 
 任意の動作テスト（Node.js 18 以上。Firefox 自体は不要）:
 
@@ -56,7 +56,7 @@ node tests/mock-test.js
 
 1. Firefox で `about:debugging#/runtime/this-firefox` を開く
 2. 「一時的なアドオンを読み込む…」をクリック
-3. ソース ZIP を展開したフォルダの `manifest.json`（または `.xpi`）を選択
+3. `./build.sh` で作った `.xpi` を選択（リポジトリ直下の `manifest.json` は Chrome 版なので選ばないでください）
 
 ※ Firefox を終了すると削除されます。
 
@@ -92,15 +92,15 @@ Firefox Developer Edition / Nightly / ESR / 非ブランド版では、`about:co
 
 > **拡張機能 ID について**: `simple-timer@stone-block9965` は移植時に仮置きした ID です。
 > AMO で一度署名すると同じ ID で更新を出し続ける必要があるため、変えたい場合は **初回署名の前** に
-> `manifest.json` の `browser_specific_settings.gecko.id` を編集してください。
+> `manifest-firefox.json` の `browser_specific_settings.gecko.id` を編集してください。
 
 ## 動作確認状況
 
 ### 確認済み（Firefox 実機ではなく、静的検査とモックによる検証）
 
-- `manifest.json` の構文、必須項目（`background.scripts`、`gecko.id`、`data_collection_permissions`、`strict_min_version` ≥ 140）、参照ファイルの存在
+- `manifest-firefox.json` の構文、必須項目（`background.scripts`、`gecko.id`、`data_collection_permissions`、`strict_min_version` ≥ 140）、参照ファイルの存在
 - JavaScript の構文チェック、`chrome.*` / `offscreen` 参照の残存なし
-- `popup.html` / `popup.css` / アイコンが Chrome 版とバイト同一
+- `popup-firefox.html` / `popup-firefox.css` / アイコンが Chrome 版とバイト同一
 - Firefox API（`browser.*`）のモックを用いた 15 項目のテスト（`tests/mock-test.js`）
   - 開始 → アラーム/終了検知 → バッジ `END` → 終了音（4 回 × 3 音）の再生要求 → 停止・リセット・リスタート
   - 終了時刻前の早すぎるアラームの無視、`setTimeout` 保険経由の終了、起動時の再スケジュール
