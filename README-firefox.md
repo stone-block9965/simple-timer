@@ -1,6 +1,8 @@
 
 # Simple Timer — Firefox 版
 
+[← README.md](README.md)
+
 Liquid Glass デザインのシンプルなタイマー拡張機能（Chrome 版 v1.0.0 の Firefox 移植）です。
 Chrome 版の UI・機能はそのままに、Firefox で動作させるために必要な変更だけを加えています。
 
